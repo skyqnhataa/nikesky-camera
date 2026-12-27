@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -497,7 +496,438 @@
         let nightModeActive = false;
         let mediaRecorder = null;
         let recordedChunks = [];
-// ... existing code ... -->
+        let isRecording = false;
+        let recInterval = null;
+        let recSeconds = 0;
+
+        let flashEnabled = false;
+        let timerSeconds = 0;
+        let gridActive = false;
+        let autoAI = true;
+        let currentRatio = '4:3';
+        const ratios = ['4:3', '3:4', '16:9', '9:16', '1:1', '3:2', '2:3', '4:5', '21:9', 'Full'];
+        let originalImageBase64 = '';
+        let currentEnhancedBase64 = '';
+
+        // Inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            initCamera();
+            setRatio('4:3');
+        });
+
+        async function initCamera() {
+            const video = document.getElementById('cameraVideo');
+            const errBox = document.getElementById('cameraError');
+            if (errBox) errBox.classList.add('hidden');
+
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+            }
+
+            try {
+                const constraints = {
+                    video: {
+                        facingMode: { ideal: facingMode },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    },
+                    audio: (cameraMode === 'video' || cameraMode === 'cinematic' || cameraMode === 'slomo' || cameraMode === 'timelapse')
+                };
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = currentStream;
+                await video.play();
+                updateLiveFilters();
+            } catch (err) {
+                if (errBox) errBox.classList.remove('hidden');
+                showToast('Kamera tidak tersedia. Gunakan Unggah Foto.', true);
+            }
+        }
+
+        function switchCamera() {
+            facingMode = facingMode === 'environment' ? 'user' : 'environment';
+            initCamera();
+            showToast(facingMode === 'user' ? 'Kamera Depan' : 'Kamera Belakang');
+        }
+
+        function toggleFlash() {
+            flashEnabled = !flashEnabled;
+            const btn = document.getElementById('btnFlash');
+            if (btn) {
+                btn.innerHTML = flashEnabled
+                    ? '<i class="fa-solid fa-bolt text-xs text-amber-400"></i>'
+                    : '<i class="fa-solid fa-bolt-slash text-xs"></i>';
+            }
+            showToast(flashEnabled ? 'Flash Aktif' : 'Flash Nonaktif');
+        }
+
+        function toggleNightMode() {
+            nightModeActive = !nightModeActive;
+            const btn = document.getElementById('btnNightMode');
+            if (btn) btn.classList.toggle('text-amber-400', nightModeActive);
+            const bSlider = document.getElementById('ctrlBrightness');
+            if (bSlider) {
+                bSlider.value = nightModeActive ? 120 : 100;
+                updateLiveFilters();
+            }
+            showToast(nightModeActive ? 'Night Mode Aktif' : 'Night Mode Nonaktif');
+        }
+
+        function toggleProFormat() {
+            proFormatIndex = (proFormatIndex + 1) % proFormats.length;
+            const btn = document.getElementById('btnProFormat');
+            const sub = document.getElementById('islandSub');
+            const fmt = proFormats[proFormatIndex];
+            if (btn) btn.textContent = fmt;
+            if (sub) sub.textContent = fmt.includes('4K') ? '4K120' : '48MP';
+            showToast(`Format: ${fmt}`);
+        }
+
+        function toggleAutoAI() {
+            autoAI = !autoAI;
+            const dot = document.getElementById('islandDot');
+            const label = document.getElementById('islandLabel');
+            if (dot) dot.className = autoAI ? 'w-2 h-2 rounded-full bg-amber-400' : 'w-2 h-2 rounded-full bg-zinc-500';
+            if (label) label.textContent = autoAI ? 'Nikesky AI Pro' : 'Nikesky Manual';
+            showToast(autoAI ? 'Auto AI Aktif' : 'Auto AI Nonaktif');
+        }
+
+        function toggleProDrawer() {
+            const drawer = document.getElementById('proDrawer');
+            if (drawer) drawer.classList.toggle('hidden');
+        }
+
+        function handleTapToFocus(e) {
+            const wrapper = document.getElementById('viewfinderWrapper');
+            const reticle = document.getElementById('focusReticle');
+            if (!wrapper || !reticle) return;
+            const rect = wrapper.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            reticle.style.left = `${x}px`;
+            reticle.style.top = `${y}px`;
+            reticle.classList.remove('hidden', 'focus-reticle-anim');
+            void reticle.offsetWidth;
+            reticle.classList.add('focus-reticle-anim');
+            clearTimeout(window.focusTimer);
+            window.focusTimer = setTimeout(() => reticle.classList.add('hidden'), 1400);
+        }
+
+        function setOpticalLens(zoomVal, label, desc, btnEl) {
+            const zoomEl = document.getElementById('ctrlZoom');
+            if (zoomEl) zoomEl.value = zoomVal;
+            updateLiveFilters();
+            document.querySelectorAll('.lens-btn').forEach(b => b.classList.remove('lens-pill-active'));
+            if (btnEl) btnEl.classList.add('lens-pill-active');
+            showToast(`${label} • ${desc}`);
+        }
+
+        function setCameraMode(mode, btnEl) {
+            cameraMode = mode;
+            document.querySelectorAll('.ios-mode-btn').forEach(b => {
+                b.classList.remove('text-amber-400');
+                b.classList.add('text-zinc-400');
+            });
+            if (btnEl) {
+                btnEl.classList.remove('text-zinc-400');
+                btnEl.classList.add('text-amber-400');
+            }
+            const shutterInner = document.getElementById('shutterInner');
+            const isVideo = ['video', 'cinematic', 'slomo', 'timelapse'].includes(mode);
+            if (shutterInner) {
+                shutterInner.className = isVideo
+                    ? 'w-full h-full rounded-full bg-red-500 flex items-center justify-center transition-all duration-200'
+                    : 'w-full h-full rounded-full bg-white flex items-center justify-center transition-all duration-200';
+            }
+            showToast(`Mode: ${mode.toUpperCase()}`);
+        }
+
+        function updateLiveFilters() {
+            const getVal = (id, def) => {
+                const el = document.getElementById(id);
+                return el ? parseFloat(el.value) : def;
+            };
+            const brightness = getVal('ctrlBrightness', 100);
+            const contrast = getVal('ctrlContrast', 100);
+            const saturate = getVal('ctrlSaturate', 100);
+            const zoom = getVal('ctrlZoom', 1);
+            const temp = getVal('ctrlTemp', 0);
+            const hue = getVal('ctrlHue', 0);
+            const blur = getVal('ctrlBlur', 0);
+            const sepia = getVal('ctrlSepia', 0);
+
+            const video = document.getElementById('cameraVideo');
+            if (video) {
+                const sepiaCombined = Math.min(100, sepia + Math.max(0, temp * 0.6));
+                const hueCombined = hue + (temp < 0 ? temp * 0.4 : 0);
+                video.style.filter = `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%) hue-rotate(${hueCombined}deg) sepia(${sepiaCombined}%) blur(${blur}px)`;
+                const mirror = facingMode === 'user' ? ' scaleX(-1)' : '';
+                video.style.transform = `scale(${zoom})${mirror}`;
+            }
+
+            const setText = (id, txt) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = txt;
+            };
+            setText('valBrightness', ((brightness - 100) / 25).toFixed(1));
+            setText('valContrast', `${contrast}%`);
+            setText('valSaturate', `${saturate}%`);
+            setText('valZoom', `${zoom.toFixed(1)}x`);
+            setText('valTemp', `${temp > 0 ? '+' : ''}${temp * 20}K`);
+            setText('valHue', `${hue}°`);
+            setText('valBlur', blur === 0 ? 'f/1.78' : `f/${(1.78 + blur * 2.5).toFixed(1)}`);
+            setText('valSepia', `${sepia}%`);
+        }
+
+        function resetFilters() {
+            const defaults = {
+                ctrlBrightness: 100, ctrlContrast: 100, ctrlSaturate: 100,
+                ctrlZoom: 1, ctrlTemp: 0, ctrlHue: 0, ctrlBlur: 0, ctrlSepia: 0
+            };
+            Object.entries(defaults).forEach(([id, val]) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val;
+            });
+            updateLiveFilters();
+            showToast('Pengaturan kamera direset');
+        }
+
+        function cycleRatio() {
+            const idx = (ratios.indexOf(currentRatio) + 1) % ratios.length;
+            setRatio(ratios[idx]);
+        }
+
+        function setRatio(ratio) {
+            currentRatio = ratio;
+            const btnRatio = document.getElementById('btnRatio');
+            if (btnRatio) btnRatio.textContent = ratio;
+
+            document.querySelectorAll('.ratio-chip').forEach(chip => {
+                const active = chip.dataset.ratio === ratio;
+                chip.className = active
+                    ? 'ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-amber-500 text-black transition'
+                    : 'ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition';
+            });
+
+            const wrapper = document.getElementById('viewfinderWrapper');
+            if (wrapper) {
+                wrapper.style.aspectRatio = ratio === 'Full' ? '' : ratio.replace(':', ' / ');
+                wrapper.style.maxHeight = '100%';
+                wrapper.style.maxWidth = '100%';
+            }
+            showToast(`Rasio: ${ratio}`);
+        }
+
+        function triggerShutter() {
+            const isVideo = ['video', 'cinematic', 'slomo', 'timelapse'].includes(cameraMode);
+            if (isVideo) {
+                toggleRecording();
+                return;
+            }
+            if (timerSeconds > 0) {
+                let count = timerSeconds;
+                const overlay = document.getElementById('countdownOverlay');
+                const txt = document.getElementById('countdownText');
+                if (overlay && txt) {
+                    overlay.classList.remove('hidden');
+                    txt.textContent = count;
+                    const interval = setInterval(() => {
+                        count--;
+                        if (count <= 0) {
+                            clearInterval(interval);
+                            overlay.classList.add('hidden');
+                            capturePhoto();
+                        } else {
+                            txt.textContent = count;
+                        }
+                    }, 1000);
+                }
+            } else {
+                capturePhoto();
+            }
+        }
+
+        function toggleRecording() {
+            if (!currentStream) {
+                showToast('Kamera belum aktif', true);
+                return;
+            }
+            if (!isRecording) {
+                recordedChunks = [];
+                try {
+                    mediaRecorder = new MediaRecorder(currentStream);
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+                    };
+                    mediaRecorder.onstop = () => {
+                        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `Nikesky_Video_${Date.now()}.webm`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        showToast('Video berhasil disimpan (.webm)');
+                    };
+                    mediaRecorder.start();
+                    isRecording = true;
+                    recSeconds = 0;
+                    document.getElementById('recIndicator')?.classList.remove('hidden');
+                    document.getElementById('shutterInner')?.classList.replace('rounded-full', 'rounded-md');
+                    recInterval = setInterval(() => {
+                        recSeconds++;
+                        const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+                        const s = String(recSeconds % 60).padStart(2, '0');
+                        const t = document.getElementById('recTimer');
+                        if (t) t.textContent = `${m}:${s}`;
+                    }, 1000);
+                } catch (err) {
+                    showToast('Perekaman video tidak didukung browser ini', true);
+                }
+            } else {
+                mediaRecorder?.stop();
+                isRecording = false;
+                clearInterval(recInterval);
+                document.getElementById('recIndicator')?.classList.add('hidden');
+                document.getElementById('shutterInner')?.classList.replace('rounded-md', 'rounded-full');
+            }
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.getElementById('captureCanvas');
+            if (!video || !video.videoWidth) {
+                showToast('Kamera belum siap. Silakan unggah foto.', true);
+                return;
+            }
+            if (flashEnabled) {
+                const flash = document.getElementById('flashOverlay');
+                if (flash) {
+                    flash.classList.remove('flash-active');
+                    void flash.offsetWidth;
+                    flash.classList.add('flash-active');
+                }
+            }
+
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            let sw = vw, sh = vh, sx = 0, sy = 0;
+            if (currentRatio !== 'Full') {
+                const [rw, rh] = currentRatio.split(':').map(Number);
+                const targetAspect = rw / rh;
+                const videoAspect = vw / vh;
+                if (videoAspect > targetAspect) {
+                    sw = vh * targetAspect;
+                    sx = (vw - sw) / 2;
+                } else {
+                    sh = vw / targetAspect;
+                    sy = (vh - sh) / 2;
+                }
+            }
+
+            canvas.width = Math.round(sw);
+            canvas.height = Math.round(sh);
+            const ctx = canvas.getContext('2d');
+            ctx.filter = video.style.filter || 'none';
+            if (facingMode === 'user') {
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+            }
+            ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+            const dataUrl = canvas.toDataURL('image/png');
+            openStudio(dataUrl);
+        }
+
+        function handleFileUpload(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => openStudio(ev.target.result);
+            reader.readAsDataURL(file);
+        }
+
+        function openStudio(dataUrl) {
+            originalImageBase64 = dataUrl;
+            currentEnhancedBase64 = dataUrl;
+            const imgOrig = document.getElementById('imgOriginal');
+            const imgEnh = document.getElementById('imgEnhanced');
+            const thumb = document.getElementById('lastThumb');
+            const gIcon = document.getElementById('galleryIcon');
+            if (imgOrig) imgOrig.src = dataUrl;
+            if (imgEnh) imgEnh.src = dataUrl;
+            if (thumb) { thumb.src = dataUrl; thumb.classList.remove('hidden'); }
+            if (gIcon) gIcon.classList.add('hidden');
+
+            document.getElementById('beforeOverlay')?.classList.add('hidden');
+            document.getElementById('lblBefore')?.classList.add('hidden');
+            document.getElementById('lblAfter')?.classList.add('hidden');
+            document.getElementById('compareControl')?.classList.add('hidden');
+            document.getElementById('studioModal')?.classList.remove('hidden');
+        }
+
+        function closeStudio() {
+            document.getElementById('studioModal')?.classList.add('hidden');
+        }
+
+        function updateComparison(val) {
+            const overlay = document.getElementById('beforeOverlay');
+            if (overlay) overlay.style.width = `${val}%`;
+        }
+
+        async function enhanceWithAI(mode) {
+            const loader = document.getElementById('aiLoadingOverlay');
+            const loadText = document.getElementById('aiLoadingText');
+            if (loader) loader.classList.remove('hidden');
+            if (loadText) loadText.textContent = `Menerapkan AI mode ${mode.toUpperCase()}...`;
+
+            try {
+                const enhanced = await applyLocalHDFilter(originalImageBase64, mode);
+                currentEnhancedBase64 = enhanced;
+                const imgEnh = document.getElementById('imgEnhanced');
+                if (imgEnh) imgEnh.src = enhanced;
+
+                document.getElementById('beforeOverlay')?.classList.remove('hidden');
+                document.getElementById('lblBefore')?.classList.remove('hidden');
+                document.getElementById('lblAfter')?.classList.remove('hidden');
+                document.getElementById('compareControl')?.classList.remove('hidden');
+                const range = document.getElementById('compareRange');
+                if (range) { range.value = 50; updateComparison(50); }
+                showToast(`AI ${mode.toUpperCase()} selesai diterapkan`);
+            } catch (err) {
+                showToast('Gagal memproses gambar', true);
+            } finally {
+                if (loader) loader.classList.add('hidden');
+            }
+        }
+
+        function applyLocalHDFilter(dataUrl, mode) {
+            const filters = {
+                crisp:     'contrast(116%) saturate(112%) brightness(104%)',
+                denoise:   'brightness(118%) contrast(108%) saturate(105%)',
+                portrait:  'contrast(108%) saturate(110%) brightness(106%)',
+                vivid:     'contrast(120%) saturate(135%) brightness(104%)',
+                restore:   'contrast(118%) saturate(108%) brightness(106%) sepia(8%)',
+                cinematic: 'contrast(118%) saturate(105%) sepia(18%) brightness(98%)',
+                sharp:     'contrast(128%) saturate(114%) brightness(103%)',
+                natural:   'contrast(105%) saturate(106%) brightness(103%)'
+            };
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    c.width = img.width;
+                    c.height = img.height;
+                    const ctx = c.getContext('2d');
+                    ctx.filter = filters[mode] || filters.crisp;
+                    ctx.drawImage(img, 0, 0);
+                    resolve(c.toDataURL('image/png'));
+                };
+                img.onerror = () => resolve(dataUrl);
+                img.src = dataUrl;
+            });
+        }
+
         function cycleTimer() {
             if (timerSeconds === 0) timerSeconds = 3;
             else if (timerSeconds === 3) timerSeconds = 10;
@@ -689,4 +1119,3 @@
     </script>
 </body>
 </html>
-```
