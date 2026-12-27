@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -83,9 +84,31 @@
         .ai-pulse {
             animation: aiPulse 1.5s infinite ease-in-out;
         }
+        /* iOS Pro Dynamic Island & Glass */
+        .dynamic-island {
+            background: rgba(10, 10, 12, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .lens-pill-active {
+            background: rgba(255, 255, 255, 0.18);
+            color: #f59e0b;
+            transform: scale(1.12);
+            font-weight: 700;
+        }
+        /* Tap-to-Focus Reticle */
+        @keyframes focusBracket {
+            0% { transform: translate(-50%, -50%) scale(1.35); opacity: 0.4; }
+            60% { transform: translate(-50%, -50%) scale(0.96); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        .focus-reticle-anim {
+            animation: focusBracket 0.35s ease-out forwards;
+        }
     </style>
 </head>
-<body class="h-[100dvh] w-screen flex flex-col justify-between relative bg-zinc-950">
+<body class="h-[100dvh] w-screen flex flex-col justify-between relative bg-black select-none">
 
     <!-- Flash Effect Overlay -->
     <div id="flashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
@@ -96,43 +119,65 @@
         <span id="toastMsg">Pesan sistem</span>
     </div>
 
-    <!-- ==================== HEADER / TOP BAR ==================== -->
-    <header class="w-full z-30 px-4 py-3 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent">
-        <div class="flex items-center gap-4">
+    <!-- ==================== HEADER / TOP BAR (iOS PRO STYLE) ==================== -->
+    <header class="w-full z-30 px-4 pt-2.5 pb-2 flex items-center justify-between bg-black/95">
+        <div class="flex items-center gap-2.5">
             <!-- Flash Toggle -->
-            <button id="btnFlash" onclick="toggleFlash()" class="w-9 h-9 rounded-full bg-zinc-900/60 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-amber-400 transition">
-                <i class="fa-solid fa-bolt-slash text-sm"></i>
+            <button id="btnFlash" onclick="toggleFlash()" class="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center text-white/85 hover:text-amber-400 transition">
+                <i class="fa-solid fa-bolt-slash text-xs"></i>
             </button>
-            <!-- Timer Toggle -->
-            <button id="btnTimer" onclick="cycleTimer()" class="w-9 h-9 rounded-full bg-zinc-900/60 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-amber-400 transition relative">
-                <i class="fa-regular fa-clock text-sm"></i>
-                <span id="timerBadge" class="hidden absolute -top-1 -right-1 bg-amber-500 text-black text-[9px] font-bold px-1 rounded-full">3s</span>
+            <!-- Night Mode Indicator -->
+            <button id="btnNightMode" onclick="toggleNightMode()" class="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center text-white/70 hover:text-amber-400 transition" title="Night Mode">
+                <i class="fa-solid fa-moon text-xs"></i>
             </button>
-            <!-- Grid Toggle -->
-            <button id="btnGrid" onclick="toggleGrid()" class="w-9 h-9 rounded-full bg-zinc-900/60 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-amber-400 transition">
-                <i class="fa-solid fa-border-all text-sm"></i>
+            <!-- ProRAW / 4K120 Toggle -->
+            <button id="btnProFormat" onclick="toggleProFormat()" class="px-2 h-7 rounded-md border border-zinc-700 bg-zinc-900/80 text-[10px] font-bold tracking-wider text-zinc-300 hover:border-amber-400 transition">
+                RAW MAX
             </button>
         </div>
 
-        <!-- AI Auto-Enhance Badge -->
-        <button id="btnAutoAI" onclick="toggleAutoAI()" class="px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/50 backdrop-blur-md flex items-center gap-1.5 text-amber-400 text-xs font-semibold transition">
-            <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>Nikesky AI</span>
-        </button>
+        <!-- Dynamic Island Status Pill -->
+        <div id="dynamicIsland" onclick="toggleAutoAI()" class="dynamic-island px-3.5 py-1.5 rounded-full flex items-center gap-2 cursor-pointer">
+            <span id="islandDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="islandLabel" class="text-[11px] font-semibold tracking-tight text-white">Nikesky AI Pro</span>
+            <span id="islandSub" class="text-[10px] font-mono text-amber-400">48MP</span>
+        </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
             <!-- Aspect Ratio Toggle -->
-            <button id="btnRatio" onclick="cycleRatio()" class="px-2.5 h-9 rounded-full bg-zinc-900/60 backdrop-blur-md text-xs font-semibold text-white/90 hover:text-amber-400 transition">
+            <button id="btnRatio" onclick="cycleRatio()" class="px-2 h-8 rounded-full bg-zinc-900 text-[11px] font-semibold text-white/90 hover:text-amber-400 transition">
                 4:3
+            </button>
+            <!-- Chevron Drawer Toggle -->
+            <button onclick="toggleProDrawer()" class="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center text-white/85 hover:text-amber-400 transition" title="Kontrol Pro">
+                <i class="fa-solid fa-chevron-up text-xs"></i>
             </button>
         </div>
     </header>
 
     <!-- ==================== VIEWFINDER AREA ==================== -->
     <main class="relative flex-1 w-full flex items-center justify-center overflow-hidden bg-black">
-        <div id="viewfinderWrapper" class="relative w-full h-full flex items-center justify-center overflow-hidden transition-all duration-300">
+        <div id="viewfinderWrapper" onclick="handleTapToFocus(event)" class="relative w-full h-full flex items-center justify-center overflow-hidden transition-all duration-300 cursor-crosshair">
             <!-- Video Stream -->
             <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+            <!-- Tap-to-Focus Yellow Reticle + Exposure Sun Slider -->
+            <div id="focusReticle" class="hidden absolute pointer-events-none z-20" style="left: 50%; top: 50%;">
+                <div class="w-16 h-16 border border-amber-400 relative">
+                    <div class="w-1.5 h-px bg-amber-400 absolute top-1/2 left-0"></div>
+                    <div class="w-1.5 h-px bg-amber-400 absolute top-1/2 right-0"></div>
+                    <div class="h-1.5 w-px bg-amber-400 absolute left-1/2 top-0"></div>
+                    <div class="h-1.5 w-px bg-amber-400 absolute left-1/2 bottom-0"></div>
+                </div>
+                <i class="fa-solid fa-sun text-amber-400 text-[10px] absolute -right-4 top-1/2 -translate-y-1/2"></i>
+            </div>
+
+            <!-- Level Horizon Line (iOS Pro Level Indicator) -->
+            <div id="horizonLevel" class="hidden absolute inset-x-12 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center gap-2 z-10">
+                <div class="h-px flex-1 bg-amber-400/60"></div>
+                <div class="w-16 h-px bg-amber-400"></div>
+                <div class="h-px flex-1 bg-amber-400/60"></div>
+            </div>
 
             <!-- Grid Overlay (Rule of Thirds) -->
             <div id="gridOverlay" class="hidden absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3">
@@ -169,84 +214,175 @@
             </div>
         </div>
 
+        <!-- Pro Lens Selector Pills (0.5x Ultra Wide, 1x Fusion, 2x, 5x Tetraprism, 10x) -->
+        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-md border border-white/10 rounded-full px-1.5 py-1 flex items-center gap-1.5 z-20">
+            <button onclick="setOpticalLens(0.85, '0.5x', '13mm Ultra Wide', this)" class="lens-btn w-8 h-8 rounded-full text-[11px] font-semibold text-white/80 transition flex items-center justify-center">0.5</button>
+            <button onclick="setOpticalLens(1.0, '1x', '24mm Fusion Main', this)" class="lens-btn lens-pill-active w-8 h-8 rounded-full text-[11px] transition flex items-center justify-center">1x</button>
+            <button onclick="setOpticalLens(1.6, '2x', '48mm Optical', this)" class="lens-btn w-8 h-8 rounded-full text-[11px] font-semibold text-white/80 transition flex items-center justify-center">2</button>
+            <button onclick="setOpticalLens(2.6, '5x', '120mm Tetraprism', this)" class="lens-btn w-8 h-8 rounded-full text-[11px] font-semibold text-white/80 transition flex items-center justify-center">5</button>
+            <button onclick="setOpticalLens(3.8, '10x', '240mm Super Tele', this)" class="lens-btn w-8 h-8 rounded-full text-[11px] font-semibold text-white/80 transition flex items-center justify-center">10</button>
+        </div>
+
+        <!-- Video Recording Indicator -->
+        <div id="recIndicator" class="hidden absolute top-4 left-1/2 -translate-x-1/2 bg-red-600/90 backdrop-blur-md px-3.5 py-1 rounded-full flex items-center gap-2 z-20 shadow-lg">
+            <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+            <span id="recTimer" class="text-xs font-mono font-bold text-white">00:00</span>
+        </div>
+
         <!-- Hidden Canvas for Capturing Frames -->
         <canvas id="captureCanvas" class="hidden"></canvas>
 
         <!-- Pro Controls Drawer (Collapsible) -->
-        <div id="proDrawer" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 w-[92%] max-w-md bg-zinc-900/85 backdrop-blur-xl border border-zinc-800 rounded-2xl p-4 z-20 shadow-2xl">
-            <div class="grid grid-cols-2 gap-4">
+        <div id="proDrawer" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 w-[94%] max-w-md bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 rounded-2xl p-4 z-30 shadow-2xl max-h-[55vh] overflow-y-auto no-scrollbar">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-zinc-800">
+                <span class="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-sliders"></i> Camera Control & Pro Tools
+                </span>
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleGrid()" class="text-[11px] text-zinc-300 hover:text-amber-400 transition">Grid</button>
+                    <button onclick="cycleTimer()" class="text-[11px] text-zinc-300 hover:text-amber-400 transition">Timer (<span id="drawerTimerVal">Off</span>)</button>
+                    <button onclick="resetFilters()" class="text-[11px] text-amber-400 hover:underline transition">Reset</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-3">
                 <div>
-                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1.5">
-                        <span>Kecerahan</span>
-                        <span id="valBrightness">100%</span>
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                        <span>Exposure (EV)</span>
+                        <span id="valBrightness">0.0</span>
                     </div>
                     <input type="range" id="ctrlBrightness" min="50" max="150" value="100" oninput="updateLiveFilters()" class="w-full">
                 </div>
                 <div>
-                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1.5">
-                        <span>Kontras</span>
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                        <span>Tone / Kontras</span>
                         <span id="valContrast">100%</span>
                     </div>
                     <input type="range" id="ctrlContrast" min="50" max="160" value="100" oninput="updateLiveFilters()" class="w-full">
                 </div>
                 <div>
-                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1.5">
-                        <span>Saturasi</span>
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                        <span>Color / Saturasi</span>
                         <span id="valSaturate">100%</span>
                     </div>
                     <input type="range" id="ctrlSaturate" min="0" max="200" value="100" oninput="updateLiveFilters()" class="w-full">
                 </div>
                 <div>
-                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1.5">
-                        <span>Digital Zoom</span>
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                        <span>Zoom Halus</span>
                         <span id="valZoom">1.0x</span>
                     </div>
-                    <input type="range" id="ctrlZoom" min="1" max="3" step="0.1" value="1" oninput="updateLiveFilters()" class="w-full">
+                    <input type="range" id="ctrlZoom" min="0.85" max="4" step="0.05" value="1" oninput="updateLiveFilters()" class="w-full">
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                        <span>Warmth (WB)</span>
+                        <span id="valTemp">0K</span>
+                    </div>
+                    <input type="range" id="ctrlTemp" min="-50" max="50" value="0" oninput="updateLiveFilters()" class="w-full">
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                        <span>Tint / Hue</span>
+                        <span id="valHue">0°</span>
+                    </div>
+                    <input type="range" id="ctrlHue" min="-30" max="30" value="0" oninput="updateLiveFilters()" class="w-full">
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                        <span>Aperture Depth (f/)</span>
+                        <span id="valBlur">f/1.78</span>
+                    </div>
+                    <input type="range" id="ctrlBlur" min="0" max="4" step="0.2" value="0" oninput="updateLiveFilters()" class="w-full">
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] text-zinc-300 mb-1">
+                        <span>Undertone Sepia</span>
+                        <span id="valSepia">0%</span>
+                    </div>
+                    <input type="range" id="ctrlSepia" min="0" max="100" value="0" oninput="updateLiveFilters()" class="w-full">
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-zinc-800 flex justify-end">
-                <button onclick="resetFilters()" class="text-[11px] text-amber-400 hover:underline">Reset Pengaturan</button>
+            <!-- Pilihan Aspek Rasio Cepat di dalam Pro Drawer -->
+            <div class="mt-3 pt-3 border-t border-zinc-800">
+                <p class="text-[10px] text-zinc-400 mb-2 font-medium">Semua Ukuran Aspek Rasio</p>
+                <div class="grid grid-cols-5 gap-1.5">
+                    <button onclick="setRatio('4:3')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-amber-500 text-black transition" data-ratio="4:3">4:3</button>
+                    <button onclick="setRatio('3:4')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition" data-ratio="3:4">3:4</button>
+                    <button onclick="setRatio('16:9')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition" data-ratio="16:9">16:9</button>
+                    <button onclick="setRatio('9:16')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition" data-ratio="9:16">9:16</button>
+                    <button onclick="setRatio('1:1')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition" data-ratio="1:1">1:1</button>
+                    <button onclick="setRatio('3:2')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition" data-ratio="3:2">3:2</button>
+                    <button onclick="setRatio('2:3')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition" data-ratio="2:3">2:3</button>
+                    <button onclick="setRatio('4:5')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition" data-ratio="4:5">4:5</button>
+                    <button onclick="setRatio('21:9')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition" data-ratio="21:9">21:9</button>
+                    <button onclick="setRatio('Full')" class="ratio-chip py-1.5 rounded-lg text-[10px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white transition" data-ratio="Full">Full</button>
+                </div>
+            </div>
+            <!-- Pengaturan Watermark Nikesky -->
+            <div class="mt-3 pt-3 border-t border-zinc-800">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-[10px] text-zinc-400 font-medium flex items-center gap-1.5">
+                        <i class="fa-solid fa-signature text-amber-400"></i> Watermark Foto
+                    </p>
+                    <button id="btnWatermarkToggle" onclick="toggleWatermark()" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500 text-black transition">
+                        Aktif
+                    </button>
+                </div>
+                <div class="flex items-center bg-zinc-950 border border-zinc-800 rounded-lg overflow-hidden">
+                    <span class="px-2.5 py-1.5 bg-zinc-800 text-amber-400 text-[11px] font-bold select-none">Nikesky</span>
+                    <input type="text" id="watermarkSuffix" value="Camera • AI Pro" placeholder="Tambahkan teks..." class="flex-1 bg-transparent px-2.5 py-1.5 text-[11px] text-white outline-none">
+                </div>
             </div>
         </div>
     </main>
 
-    <!-- ==================== FOOTER / CONTROLS ==================== -->
-    <footer class="w-full z-30 bg-gradient-to-t from-black via-black/90 to-transparent pt-3 pb-6 px-4">
-        <!-- Quick Filter Presets -->
-        <div class="flex items-center justify-center gap-2 overflow-x-auto no-scrollbar mb-4">
-            <button onclick="applyPreset('normal', this)" class="preset-btn px-3 py-1 rounded-full text-[11px] font-medium bg-amber-500 text-black transition whitespace-nowrap">Normal</button>
-            <button onclick="applyPreset('vivid', this)" class="preset-btn px-3 py-1 rounded-full text-[11px] font-medium bg-zinc-900/80 text-zinc-300 hover:text-white transition whitespace-nowrap">Vivid</button>
-            <button onclick="applyPreset('hdr', this)" class="preset-btn px-3 py-1 rounded-full text-[11px] font-medium bg-zinc-900/80 text-zinc-300 hover:text-white transition whitespace-nowrap">HDR Crisp</button>
-            <button onclick="applyPreset('cinema', this)" class="preset-btn px-3 py-1 rounded-full text-[11px] font-medium bg-zinc-900/80 text-zinc-300 hover:text-white transition whitespace-nowrap">Sinematik</button>
-            <button onclick="applyPreset('bw', this)" class="preset-btn px-3 py-1 rounded-full text-[11px] font-medium bg-zinc-900/80 text-zinc-300 hover:text-white transition whitespace-nowrap">B&W Noir</button>
+    <!-- ==================== FOOTER / CONTROLS (iOS 18 PRO MAX) ==================== -->
+    <footer class="w-full z-30 bg-black pt-2.5 pb-6 px-4">
+        <!-- Photographic Styles Pills -->
+        <div class="flex items-center justify-center gap-1.5 overflow-x-auto no-scrollbar mb-2.5">
+            <button onclick="applyPreset('normal', this)" class="preset-btn px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-500 text-black transition whitespace-nowrap">Standard</button>
+            <button onclick="applyPreset('vivid', this)" class="preset-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-zinc-900 text-zinc-300 hover:text-white transition whitespace-nowrap">Vibrant</button>
+            <button onclick="applyPreset('hdr', this)" class="preset-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-zinc-900 text-zinc-300 hover:text-white transition whitespace-nowrap">Rich Contrast</button>
+            <button onclick="applyPreset('cinema', this)" class="preset-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-zinc-900 text-zinc-300 hover:text-white transition whitespace-nowrap">Warm Gold</button>
+            <button onclick="applyPreset('bw', this)" class="preset-btn px-2.5 py-1 rounded-full text-[10px] font-medium bg-zinc-900 text-zinc-300 hover:text-white transition whitespace-nowrap">Stark B&W</button>
+        </div>
+
+        <!-- iOS Pro Camera Mode Dial Carousel -->
+        <div class="flex items-center justify-center gap-4 overflow-x-auto no-scrollbar mb-3.5 py-1">
+            <button onclick="setCameraMode('timelapse', this)" class="ios-mode-btn text-[11px] font-bold tracking-wider uppercase text-zinc-400 hover:text-white transition whitespace-nowrap">TIME-LAPSE</button>
+            <button onclick="setCameraMode('slomo', this)" class="ios-mode-btn text-[11px] font-bold tracking-wider uppercase text-zinc-400 hover:text-white transition whitespace-nowrap">SLO-MO</button>
+            <button onclick="setCameraMode('cinematic', this)" class="ios-mode-btn text-[11px] font-bold tracking-wider uppercase text-zinc-400 hover:text-white transition whitespace-nowrap">CINEMATIC</button>
+            <button onclick="setCameraMode('video', this)" class="ios-mode-btn text-[11px] font-bold tracking-wider uppercase text-zinc-400 hover:text-white transition whitespace-nowrap">VIDEO</button>
+            <button onclick="setCameraMode('photo', this)" class="ios-mode-btn text-[11px] font-bold tracking-wider uppercase text-amber-400 transition whitespace-nowrap">FOTO</button>
+            <button onclick="setCameraMode('portrait', this)" class="ios-mode-btn text-[11px] font-bold tracking-wider uppercase text-zinc-400 hover:text-white transition whitespace-nowrap">PORTRAIT</button>
+            <button onclick="setCameraMode('pano', this)" class="ios-mode-btn text-[11px] font-bold tracking-wider uppercase text-zinc-400 hover:text-white transition whitespace-nowrap">PANO</button>
         </div>
 
         <!-- Main Shutter Row -->
         <div class="max-w-md mx-auto flex items-center justify-between px-4">
             <!-- Gallery / Upload -->
             <div class="flex flex-col items-center gap-1">
-                <label class="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center cursor-pointer hover:border-amber-400 transition">
+                <label class="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-700 overflow-hidden flex items-center justify-center cursor-pointer hover:border-amber-400 transition">
                     <img id="lastThumb" src="" class="hidden w-full h-full object-cover" alt="Thumbnail">
                     <i id="galleryIcon" class="fa-regular fa-images text-zinc-300 text-lg"></i>
                     <input type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event)">
                 </label>
-                <span class="text-[10px] text-zinc-400">Galeri</span>
             </div>
 
             <!-- Shutter Button -->
             <button id="btnShutter" onclick="triggerShutter()" class="shutter-btn w-[74px] h-[74px] rounded-full border-4 border-white p-1 flex items-center justify-center transition transform">
-                <div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+                <div id="shutterInner" class="w-full h-full rounded-full bg-white flex items-center justify-center transition-all duration-200">
                     <i class="fa-solid fa-sparkles text-amber-500 text-sm opacity-0 transition-opacity" id="shutterAiIcon"></i>
                 </div>
             </button>
 
-            <!-- Pro Controls & Flip Camera -->
-            <div class="flex items-center gap-3">
-                <button onclick="toggleProDrawer()" id="btnPro" class="w-11 h-11 rounded-full bg-zinc-900/80 border border-zinc-700 flex items-center justify-center text-zinc-300 hover:text-amber-400 transition" title="Pengaturan Pro">
+            <!-- Flip Camera & Pro Controls -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="toggleProDrawer()" id="btnPro" class="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300 hover:text-amber-400 transition" title="Camera Control">
                     <i class="fa-solid fa-sliders text-sm"></i>
                 </button>
-                <button onclick="switchCamera()" class="w-11 h-11 rounded-full bg-zinc-900/80 border border-zinc-700 flex items-center justify-center text-zinc-300 hover:text-amber-400 transition" title="Putar Kamera">
-                    <i class="fa-solid fa-camera-rotate text-base"></i>
+                <button onclick="switchCamera()" class="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300 hover:text-amber-400 transition" title="Putar Kamera">
+                    <i class="fa-solid fa-arrows-rotate text-base"></i>
                 </button>
             </div>
         </div>
@@ -310,23 +446,39 @@
         <!-- Studio AI Enhancement Modes -->
         <div class="bg-zinc-900/90 border-t border-zinc-800 px-4 py-4">
             <div class="max-w-lg mx-auto">
-                <p class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold mb-2.5 text-center">Pilih Mode Pemrosesan AI</p>
+                <p class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold mb-2.5 text-center">Pilih Mode Pemrosesan AI (8 Pilihan)</p>
                 <div class="grid grid-cols-4 gap-2">
-                    <button onclick="enhanceWithAI('crisp')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
-                        <i class="fa-solid fa-gem text-amber-400 text-base group-hover:scale-110 transition"></i>
+                    <button onclick="enhanceWithAI('crisp')" class="flex flex-col items-center gap-1 p-2 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
+                        <i class="fa-solid fa-gem text-amber-400 text-sm group-hover:scale-110 transition"></i>
                         <span class="text-[10px] font-medium text-zinc-200">Ultra Jernih</span>
                     </button>
-                    <button onclick="enhanceWithAI('denoise')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
-                        <i class="fa-solid fa-moon text-sky-400 text-base group-hover:scale-110 transition"></i>
+                    <button onclick="enhanceWithAI('denoise')" class="flex flex-col items-center gap-1 p-2 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
+                        <i class="fa-solid fa-moon text-sky-400 text-sm group-hover:scale-110 transition"></i>
                         <span class="text-[10px] font-medium text-zinc-200">Low-Light</span>
                     </button>
-                    <button onclick="enhanceWithAI('portrait')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
-                        <i class="fa-solid fa-user-astronaut text-emerald-400 text-base group-hover:scale-110 transition"></i>
+                    <button onclick="enhanceWithAI('portrait')" class="flex flex-col items-center gap-1 p-2 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
+                        <i class="fa-solid fa-user-astronaut text-emerald-400 text-sm group-hover:scale-110 transition"></i>
                         <span class="text-[10px] font-medium text-zinc-200">Portrait Pro</span>
                     </button>
-                    <button onclick="enhanceWithAI('vivid')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
-                        <i class="fa-solid fa-palette text-rose-400 text-base group-hover:scale-110 transition"></i>
+                    <button onclick="enhanceWithAI('vivid')" class="flex flex-col items-center gap-1 p-2 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
+                        <i class="fa-solid fa-palette text-rose-400 text-sm group-hover:scale-110 transition"></i>
                         <span class="text-[10px] font-medium text-zinc-200">Warna HDR</span>
+                    </button>
+                    <button onclick="enhanceWithAI('restore')" class="flex flex-col items-center gap-1 p-2 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
+                        <i class="fa-solid fa-clock-rotate-left text-purple-400 text-sm group-hover:scale-110 transition"></i>
+                        <span class="text-[10px] font-medium text-zinc-200">Restorasi</span>
+                    </button>
+                    <button onclick="enhanceWithAI('cinematic')" class="flex flex-col items-center gap-1 p-2 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
+                        <i class="fa-solid fa-film text-orange-400 text-sm group-hover:scale-110 transition"></i>
+                        <span class="text-[10px] font-medium text-zinc-200">Sinematik</span>
+                    </button>
+                    <button onclick="enhanceWithAI('sharp')" class="flex flex-col items-center gap-1 p-2 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
+                        <i class="fa-solid fa-bolt text-yellow-300 text-sm group-hover:scale-110 transition"></i>
+                        <span class="text-[10px] font-medium text-zinc-200">Tajam Ekstra</span>
+                    </button>
+                    <button onclick="enhanceWithAI('natural')" class="flex flex-col items-center gap-1 p-2 rounded-xl bg-zinc-800/80 border border-zinc-700 hover:border-amber-500 transition group">
+                        <i class="fa-solid fa-leaf text-teal-400 text-sm group-hover:scale-110 transition"></i>
+                        <span class="text-[10px] font-medium text-zinc-200">Natural Soft</span>
                     </button>
                 </div>
             </div>
@@ -338,95 +490,25 @@
         const apiKey = ""; // Disediakan otomatis oleh environment Canvas
         let currentStream = null;
         let facingMode = 'environment'; // 'environment' or 'user'
-        let flashMode = false;
-        let timerSeconds = 0; // 0, 3, 10
-        let gridActive = false;
-        let autoEnhanceAI = true;
-        let ratios = ['4:3', '16:9', '1:1'];
-        let ratioIndex = 0;
-
-        let originalImageBase64 = "";
-        let currentEnhancedBase64 = "";
-        let activePresetFilter = "";
-
-        // DOM Elements
-        const video = document.getElementById('cameraVideo');
-        const canvas = document.getElementById('captureCanvas');
-        const ctx = canvas.getContext('2d');
-        const studioModal = document.getElementById('studioModal');
-        const imgOriginal = document.getElementById('imgOriginal');
-        const imgEnhanced = document.getElementById('imgEnhanced');
-        const beforeOverlay = document.getElementById('beforeOverlay');
-        const compareControl = document.getElementById('compareControl');
-        const lblBefore = document.getElementById('lblBefore');
-        const lblAfter = document.getElementById('lblAfter');
-        const aiLoadingOverlay = document.getElementById('aiLoadingOverlay');
-
-        // ==================== INITIALIZATION ====================
-        window.onload = function() {
-            initCamera();
-            updateAutoAIUI();
-        };
-
-        async function initCamera() {
-            document.getElementById('cameraError').classList.add('hidden');
-            if (currentStream) {
-                currentStream.getTracks().forEach(track => track.stop());
-            }
-
-            const constraints = {
-                video: {
-                    facingMode: { ideal: facingMode },
-                    width: { ideal: 1920 },
-                    height: { ideal: 1080 }
-                },
-                audio: false
-            };
-
-            try {
-                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
-                video.srcObject = currentStream;
-                video.style.transform = facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
-            } catch (err) {
-                console.warn("Camera access denied or unavailable:", err.name);
-                document.getElementById('cameraError').classList.remove('hidden');
-                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-                    showToast('Izin kamera ditolak. Silakan gunakan tombol Pilih Foto.', true);
-                }
-            }
-        }
-
-        // ==================== CAMERA CONTROLS ====================
-        function switchCamera() {
-            facingMode = facingMode === 'environment' ? 'user' : 'environment';
-            initCamera();
-            showToast(facingMode === 'user' ? 'Kamera Depan' : 'Kamera Belakang');
-        }
-
-        function toggleFlash() {
-            flashMode = !flashMode;
-            const btn = document.getElementById('btnFlash');
-            if (flashMode) {
-                btn.innerHTML = '<i class="fa-solid fa-bolt text-sm text-amber-400"></i>';
-                showToast('Flash Layar Aktif');
-            } else {
-                btn.innerHTML = '<i class="fa-solid fa-bolt-slash text-sm"></i>';
-                showToast('Flash Nonaktif');
-            }
-        }
-
+        let cameraMode = 'photo'; // 'photo', 'portrait', 'pano', 'video', 'cinematic', 'slomo', 'timelapse'
+        let watermarkEnabled = true;
+        let proFormatIndex = 0;
+        const proFormats = ['RAW MAX', 'HEIF MAX', '4K 120', 'ProRes'];
+        let nightModeActive = false;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+// ... existing code ... -->
         function cycleTimer() {
             if (timerSeconds === 0) timerSeconds = 3;
             else if (timerSeconds === 3) timerSeconds = 10;
             else timerSeconds = 0;
 
-            const badge = document.getElementById('timerBadge');
+            const drawerVal = document.getElementById('drawerTimerVal');
             if (timerSeconds > 0) {
-                badge.textContent = timerSeconds + 's';
-                badge.classList.remove('hidden');
+                if (drawerVal) drawerVal.textContent = timerSeconds + 's';
                 showToast(`Timer ${timerSeconds} detik`);
             } else {
-                badge.classList.add('hidden');
+                if (drawerVal) drawerVal.textContent = 'Off';
                 showToast('Timer Nonaktif');
             }
         }
@@ -434,387 +516,147 @@
         function toggleGrid() {
             gridActive = !gridActive;
             const grid = document.getElementById('gridOverlay');
-            const btn = document.getElementById('btnGrid');
+            const horizon = document.getElementById('horizonLevel');
             grid.classList.toggle('hidden', !gridActive);
-            btn.classList.toggle('text-amber-400', gridActive);
+            if (horizon) horizon.classList.toggle('hidden', !gridActive);
+            showToast(gridActive ? 'Grid & Level Aktif' : 'Grid Nonaktif');
         }
 
-        function toggleAutoAI() {
-            autoEnhanceAI = !autoEnhanceAI;
-            updateAutoAIUI();
-            showToast(autoEnhanceAI ? 'AI Auto-Enhance Aktif' : 'AI Auto-Enhance Nonaktif');
-        }
+        function applyPreset(presetName, btnEl) {
+            const presets = {
+                normal: { brightness: 100, contrast: 100, saturate: 100, temp: 0, hue: 0, sepia: 0, label: 'Standard' },
+                vivid:  { brightness: 103, contrast: 112, saturate: 135, temp: 4, hue: 0, sepia: 0, label: 'Vibrant' },
+                hdr:    { brightness: 98,  contrast: 128, saturate: 115, temp: 0, hue: 0, sepia: 0, label: 'Rich Contrast' },
+                cinema: { brightness: 96,  contrast: 115, saturate: 110, temp: 22, hue: -4, sepia: 15, label: 'Warm Gold' },
+                bw:     { brightness: 102, contrast: 135, saturate: 0,   temp: 0, hue: 0, sepia: 0, label: 'Stark B&W' }
+            };
 
-        function updateAutoAIUI() {
-            const btn = document.getElementById('btnAutoAI');
-            const icon = document.getElementById('shutterAiIcon');
-            if (autoEnhanceAI) {
-                btn.className = "px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/60 backdrop-blur-md flex items-center gap-1.5 text-amber-400 text-xs font-semibold transition";
-                icon.classList.remove('opacity-0');
+            const p = presets[presetName] || presets.normal;
+
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val;
+            };
+            setVal('ctrlBrightness', p.brightness);
+            setVal('ctrlContrast', p.contrast);
+            setVal('ctrlSaturate', p.saturate);
+            setVal('ctrlTemp', p.temp);
+            setVal('ctrlHue', p.hue);
+            setVal('ctrlSepia', p.sepia);
+
+            if (typeof updateLiveFilters === 'function') {
+                updateLiveFilters();
             } else {
-                btn.className = "px-3 py-1.5 rounded-full bg-zinc-900/60 border border-zinc-700 backdrop-blur-md flex items-center gap-1.5 text-zinc-400 text-xs font-semibold transition";
-                icon.classList.add('opacity-0');
+                const video = document.getElementById('cameraVideo');
+                if (video) {
+                    const zoomEl = document.getElementById('ctrlZoom');
+                    const blurEl = document.getElementById('ctrlBlur');
+                    const zoom = zoomEl ? parseFloat(zoomEl.value) : 1;
+                    const blur = blurEl ? parseFloat(blurEl.value) : 0;
+                    video.style.filter = `brightness(${p.brightness}%) contrast(${p.contrast}%) saturate(${p.saturate}%) hue-rotate(${p.hue}deg) sepia(${p.sepia}%) blur(${blur}px)`;
+                    video.style.transform = `scale(${zoom})`;
+                }
             }
-        }
 
-        function cycleRatio() {
-            ratioIndex = (ratioIndex + 1) % ratios.length;
-            const ratio = ratios[ratioIndex];
-            document.getElementById('btnRatio').textContent = ratio;
-            const wrapper = document.getElementById('viewfinderWrapper');
-            
-            wrapper.style.aspectRatio = ratio === '16:9' ? '9/16' : (ratio === '4:3' ? '3/4' : '1/1');
-            wrapper.style.maxHeight = '100%';
-            wrapper.style.maxWidth = '100%';
-            showToast(`Rasio ${ratio}`);
-        }
-
-        function toggleProDrawer() {
-            const drawer = document.getElementById('proDrawer');
-            const btn = document.getElementById('btnPro');
-            drawer.classList.toggle('hidden');
-            btn.classList.toggle('border-amber-400');
-            btn.classList.toggle('text-amber-400');
-        }
-
-        function updateLiveFilters() {
-            const b = document.getElementById('ctrlBrightness').value;
-            const c = document.getElementById('ctrlContrast').value;
-            const s = document.getElementById('ctrlSaturate').value;
-            const z = document.getElementById('ctrlZoom').value;
-
-            document.getElementById('valBrightness').textContent = `${b}%`;
-            document.getElementById('valContrast').textContent = `${c}%`;
-            document.getElementById('valSaturate').textContent = `${s}%`;
-            document.getElementById('valZoom').textContent = `${parseFloat(z).toFixed(1)}x`;
-
-            const filterStr = `brightness(${b}%) contrast(${c}%) saturate(${s}%) ${activePresetFilter}`;
-            video.style.filter = filterStr;
-            const flip = facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
-            video.style.transform = `${flip} scale(${z})`;
-        }
-
-        function applyPreset(preset, btnEl) {
-            document.querySelectorAll('.preset-btn').forEach(b => {
-                b.classList.remove('bg-amber-500', 'text-black');
-                b.classList.add('bg-zinc-900/80', 'text-zinc-300');
+            // Update active button styling
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-black', 'font-semibold');
+                btn.classList.add('bg-zinc-900', 'text-zinc-300', 'font-medium');
             });
-            btnEl.classList.add('bg-amber-500', 'text-black');
-            btnEl.classList.remove('bg-zinc-900/80', 'text-zinc-300');
-
-            switch (preset) {
-                case 'vivid': activePresetFilter = 'saturate(135%) contrast(110%)'; break;
-                case 'hdr': activePresetFilter = 'contrast(120%) brightness(105%) saturate(115%)'; break;
-                case 'cinema': activePresetFilter = 'contrast(115%) sepia(20%) saturate(90%)'; break;
-                case 'bw': activePresetFilter = 'grayscale(100%) contrast(125%)'; break;
-                default: activePresetFilter = ''; break;
+            if (btnEl) {
+                btnEl.classList.remove('bg-zinc-900', 'text-zinc-300', 'font-medium');
+                btnEl.classList.add('bg-amber-500', 'text-black', 'font-semibold');
             }
-            updateLiveFilters();
+
+            showToast(`Style: ${p.label}`);
         }
 
-        function resetFilters() {
-            document.getElementById('ctrlBrightness').value = 100;
-            document.getElementById('ctrlContrast').value = 100;
-            document.getElementById('ctrlSaturate').value = 100;
-            document.getElementById('ctrlZoom').value = 1;
-            activePresetFilter = '';
-            updateLiveFilters();
-            showToast('Pengaturan direset');
-        }
-
-        // ==================== SHUTTER & CAPTURE ====================
-        function triggerShutter() {
-            if (timerSeconds > 0) {
-                let count = timerSeconds;
-                const overlay = document.getElementById('countdownOverlay');
-                const text = document.getElementById('countdownText');
-                overlay.classList.remove('hidden');
-                text.textContent = count;
-
-                const interval = setInterval(() => {
-                    count--;
-                    if (count <= 0) {
-                        clearInterval(interval);
-                        overlay.classList.add('hidden');
-                        capturePhoto();
-                    } else {
-                        text.textContent = count;
-                    }
-                }, 1000);
+        function toggleWatermark() {
+            watermarkEnabled = !watermarkEnabled;
+            const btn = document.getElementById('btnWatermarkToggle');
+            if (watermarkEnabled) {
+                btn.textContent = 'Aktif';
+                btn.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500 text-black transition';
+                showToast('Watermark Nikesky Aktif');
             } else {
-                capturePhoto();
+                btn.textContent = 'Off';
+                btn.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-400 transition';
+                showToast('Watermark Nonaktif');
             }
         }
 
-        function capturePhoto() {
-            if (!video.srcObject) {
-                showToast('Kamera belum siap', true);
-                return;
-            }
-
-            if (flashMode) {
-                const flash = document.getElementById('flashOverlay');
-                flash.classList.remove('flash-active');
-                void flash.offsetWidth; // trigger reflow
-                flash.classList.add('flash-active');
-            }
-
-            // Set canvas size based on video resolution
-            const vWidth = video.videoWidth || 1280;
-            const vHeight = video.videoHeight || 720;
-            canvas.width = vWidth;
-            canvas.height = vHeight;
-
-            // Apply zoom & filters onto canvas
-            const b = document.getElementById('ctrlBrightness').value;
-            const c = document.getElementById('ctrlContrast').value;
-            const s = document.getElementById('ctrlSaturate').value;
-            const z = parseFloat(document.getElementById('ctrlZoom').value);
-
-            ctx.save();
-            ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) ${activePresetFilter}`;
-            
-            if (facingMode === 'user') {
-                ctx.translate(vWidth, 0);
-                ctx.scale(-1, 1);
-            }
-
-            const sWidth = vWidth / z;
-            const sHeight = vHeight / z;
-            const sx = (vWidth - sWidth) / 2;
-            const sy = (vHeight - sHeight) / 2;
-
-            ctx.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, vWidth, vHeight);
-            ctx.restore();
-
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-            openStudioWithImage(dataUrl);
+        function getWatermarkText() {
+            const suffixInput = document.getElementById('watermarkSuffix');
+            const suffix = suffixInput ? suffixInput.value.trim() : 'Camera • AI Pro';
+            return suffix ? `Nikesky ${suffix}` : 'Nikesky';
         }
 
-        function handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                openStudioWithImage(e.target.result);
-            };
-            reader.readAsDataURL(file);
-        }
-
-        // ==================== STUDIO & AI ENHANCEMENT ====================
-        function openStudioWithImage(dataUrl) {
-            originalImageBase64 = dataUrl;
-            currentEnhancedBase64 = dataUrl;
-
-            // Update thumbnail in camera UI
-            document.getElementById('lastThumb').src = dataUrl;
-            document.getElementById('lastThumb').classList.remove('hidden');
-            document.getElementById('galleryIcon').classList.add('hidden');
-
-            // Setup modal images
-            imgOriginal.src = dataUrl;
-            imgEnhanced.src = dataUrl;
-            beforeOverlay.classList.add('hidden');
-            compareControl.classList.add('hidden');
-            lblBefore.classList.add('hidden');
-            lblAfter.classList.add('hidden');
-
-            studioModal.classList.remove('hidden');
-
-            // Ensure overlay image matches displayed width when loaded
-            imgEnhanced.onload = () => {
-                imgOriginal.style.width = `${imgEnhanced.clientWidth}px`;
-                imgOriginal.style.height = `${imgEnhanced.clientHeight}px`;
-            };
-
-            if (autoEnhanceAI) {
-                enhanceWithAI('crisp');
-            }
-        }
-
-        function closeStudio() {
-            studioModal.classList.add('hidden');
-        }
-
-        function updateComparison(val) {
-            beforeOverlay.style.width = `${val}%`;
-        }
-
-        window.addEventListener('resize', () => {
-            if (!studioModal.classList.contains('hidden')) {
-                imgOriginal.style.width = `${imgEnhanced.clientWidth}px`;
-                imgOriginal.style.height = `${imgEnhanced.clientHeight}px`;
-            }
-        });
-
-        async function enhanceWithAI(mode) {
-            if (!originalImageBase64) return;
-
-            const prompts = {
-                crisp: "Enhance this photograph to look like it was shot on a flagship professional DSLR camera. Significantly improve sharpness, clarity, micro-contrast, and fine texture details while keeping the scene, faces, and composition completely natural and identical.",
-                denoise: "Restore and enhance this low-light photograph. Remove digital noise and grain, brighten shadows naturally, sharpen blurry edges, and reveal crisp high-definition details while preserving the exact original scene and subjects.",
-                portrait: "Professionally retouch and enhance this portrait photo. Sharpen eye and hair details, balance skin tones naturally, improve lighting dynamic range, and produce a clean studio-quality crisp finish without altering the person's identity.",
-                vivid: "Enhance this photo with professional HDR processing. Balance highlights and shadows, boost color richness naturally, remove haze, and maximize crisp detail and clarity throughout the image."
-            };
-
-            const loadingTexts = {
-                crisp: "Meningkatkan ketajaman & detail tekstur HD...",
-                denoise: "Menghilangkan noise & menjernihkan area gelap...",
-                portrait: "Menyempurnakan detail wajah & pencahayaan...",
-                vivid: "Mengoptimalkan warna & rentang dinamis HDR..."
-            };
-
-            document.getElementById('aiLoadingText').textContent = loadingTexts[mode] || loadingTexts.crisp;
-            aiLoadingOverlay.classList.remove('hidden');
-
-            try {
-                const base64Clean = originalImageBase64.split(',')[1];
-                const mimeType = originalImageBase64.split(';')[0].split(':')[1] || 'image/jpeg';
-
-                const payload = {
-                    contents: [{
-                        role: "user",
-                        parts: [
-                            { text: prompts[mode] || prompts.crisp },
-                            {
-                                inlineData: {
-                                    mimeType: mimeType,
-                                    data: base64Clean
-                                }
-                            }
-                        ]
-                    }],
-                    generationConfig: {
-                        responseModalities: ['TEXT', 'IMAGE']
-                    }
-                };
-
-                let enhancedUrl = null;
-
-                // Hanya panggil API eksternal jika tersedia, jika gagal gunakan fallback lokal HD
-                try {
-                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
-
-                    const response = await fetchWithRetry(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-
-                    if (response.ok) {
-                        const result = await response.json();
-                        const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
-                        if (part && part.inlineData && part.inlineData.data) {
-                            enhancedUrl = `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
-                        }
-                    }
-                } catch (apiErr) {
-                    console.warn("API AI tidak tersedia, beralih ke pemrosesan HD lokal:", apiErr.message);
+        function applyWatermarkToDataUrl(dataUrl) {
+            return new Promise((resolve) => {
+                if (!watermarkEnabled || !dataUrl) {
+                    resolve(dataUrl);
+                    return;
                 }
-
-                // Fallback: Pemrosesan Penajaman & Detail Gambar Lokal (Canvas) jika API tidak mengembalikan gambar
-                if (!enhancedUrl) {
-                    enhancedUrl = await applyLocalAIEnhancement(originalImageBase64, mode);
-                }
-
-                currentEnhancedBase64 = enhancedUrl;
-                imgEnhanced.src = enhancedUrl;
-
-                // Update Before/After Comparison UI
-                imgEnhanced.onload = () => {
-                    imgOriginal.style.width = `${imgEnhanced.clientWidth}px`;
-                    imgOriginal.style.height = `${imgEnhanced.clientHeight}px`;
-                };
-                beforeOverlay.classList.remove('hidden');
-                compareControl.classList.remove('hidden');
-                lblBefore.classList.remove('hidden');
-                lblAfter.classList.remove('hidden');
-                document.getElementById('compareRange').value = 50;
-                beforeOverlay.style.width = '50%';
-
-                showToast('Foto berhasil ditingkatkan!');
-            } catch (error) {
-                console.error("AI Enhancement Error:", error);
-                showToast('Gagal memproses foto. Coba beberapa saat lagi.', true);
-            } finally {
-                aiLoadingOverlay.classList.add('hidden');
-            }
-        }
-
-        // Fungsi pemrosesan lokal HD (Unsharp Mask + Color & Contrast Optimization) sebagai fallback
-        function applyLocalAIEnhancement(dataUrl, mode) {
-            return new Promise((resolve, reject) => {
                 const img = new Image();
                 img.onload = () => {
-                    const offCanvas = document.createElement('canvas');
-                    const offCtx = offCanvas.getContext('2d');
-                    offCanvas.width = img.width;
-                    offCanvas.height = img.height;
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
 
-                    // Sesuaikan filter warna & pencahayaan berdasarkan mode
-                    let filterStr = 'contrast(112%) saturate(108%) brightness(103%)';
-                    if (mode === 'denoise') {
-                        filterStr = 'brightness(118%) contrast(110%) saturate(105%)';
-                    } else if (mode === 'portrait') {
-                        filterStr = 'brightness(106%) contrast(108%) saturate(104%)';
-                    } else if (mode === 'vivid') {
-                        filterStr = 'contrast(118%) saturate(132%) brightness(104%)';
-                    }
+                    const text = getWatermarkText();
+                    const fontSize = Math.max(18, Math.round(Math.min(canvas.width, canvas.height) * 0.028));
+                    const paddingX = Math.round(fontSize * 0.9);
+                    const paddingY = Math.round(fontSize * 0.8);
 
-                    offCtx.filter = filterStr;
-                    offCtx.drawImage(img, 0, 0);
-                    offCtx.filter = 'none';
+                    ctx.save();
+                    ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+                    ctx.textBaseline = 'bottom';
 
-                    // Terapkan algoritma Convolution Sharpen ringan untuk meningkatkan detail tekstur
-                    try {
-                        const imgData = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height);
-                        const sharpened = applySharpenKernel(imgData, mode === 'crisp' ? 0.35 : 0.2);
-                        offCtx.putImageData(sharpened, 0, 0);
-                    } catch (e) {
-                        console.warn("Sharpen pass skipped:", e);
-                    }
+                    // Bayangan lembut agar terbaca di foto terang maupun gelap
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+                    ctx.shadowBlur = Math.round(fontSize * 0.35);
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 2;
 
-                    resolve(offCanvas.toDataURL('image/jpeg', 0.95));
+                    // Teks utama berawalan "Nikesky"
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                    ctx.fillText(text, paddingX, canvas.height - paddingY);
+
+                    // Aksen garis emas kecil di samping kiri watermark
+                    ctx.fillStyle = '#f59e0b';
+                    const barW = Math.max(3, Math.round(fontSize * 0.14));
+                    ctx.fillRect(paddingX - barW - Math.round(fontSize * 0.35), canvas.height - paddingY - fontSize * 0.88, barW, fontSize * 0.85);
+                    ctx.restore();
+
+                    resolve(canvas.toDataURL('image/png'));
                 };
-                img.onerror = reject;
+                img.onerror = () => resolve(dataUrl);
                 img.src = dataUrl;
             });
         }
 
-        function applySharpenKernel(imageData, amount) {
-            const w = imageData.width;
-            const h = imageData.height;
-            const src = imageData.data;
-            const output = new ImageData(w, h);
-            const dst = output.data;
+        async function downloadImage() {
+            const rawImageData = currentEnhancedBase64 || originalImageBase64;
+            const imageData = await applyWatermarkToDataUrl(rawImageData);
+            const fileName = `Nikesky_Camera_${Date.now()}.png`;
 
-            const kCenter = 1 + 4 * amount;
-            const kSide = -amount;
-
-            for (let y = 0; y < h; y++) {
-                for (let x = 0; x < w; x++) {
-                    const idx = (y * w + x) * 4;
-                    if (y === 0 || y === h - 1 || x === 0 || x === w - 1) {
-                        dst[idx] = src[idx];
-                        dst[idx + 1] = src[idx + 1];
-                        dst[idx + 2] = src[idx + 2];
-                        dst[idx + 3] = src[idx + 3];
-                        continue;
-                    }
-                    const up = ((y - 1) * w + x) * 4;
-                    const down = ((y + 1) * w + x) * 4;
-                    const left = (y * w + (x - 1)) * 4;
-                    const right = (y * w + (x + 1)) * 4;
-
-                    for (let c = 0; c < 3; c++) {
-                        const val = src[idx + c] * kCenter +
-                            (src[up + c] + src[down + c] + src[left + c] + src[right + c]) * kSide;
-                        dst[idx + c] = Math.min(255, Math.max(0, val));
-                    }
-                    dst[idx + 3] = src[idx + 3];
-                }
+            // Jika berjalan di dalam aplikasi Android APK (WebView)
+            if (window.AndroidBridge && typeof window.AndroidBridge.saveImageToGallery === 'function') {
+                window.AndroidBridge.saveImageToGallery(imageData, fileName);
+                showToast(watermarkEnabled ? 'Menyimpan dengan watermark Nikesky...' : 'Menyimpan ke Galeri Android...');
+                return;
             }
-            return output;
+
+            // Fallback standar untuk browser desktop/mobile
+            const link = document.createElement('a');
+            link.href = imageData;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(watermarkEnabled ? 'Foto + Watermark Nikesky disimpan' : 'Foto disimpan ke perangkat');
         }
 
         async function fetchWithRetry(url, options, maxRetries = 3) {
@@ -828,27 +670,6 @@
                 return res;
             }
             throw new Error('Max retries reached');
-        }
-
-        function downloadImage() {
-            const imageData = currentEnhancedBase64 || originalImageBase64;
-            const fileName = `Nikesky_Camera_${Date.now()}.png`;
-
-            // Jika berjalan di dalam aplikasi Android APK (WebView)
-            if (window.AndroidBridge && typeof window.AndroidBridge.saveImageToGallery === 'function') {
-                window.AndroidBridge.saveImageToGallery(imageData, fileName);
-                showToast('Menyimpan ke Galeri Android...');
-                return;
-            }
-
-            // Fallback standar untuk browser desktop/mobile
-            const link = document.createElement('a');
-            link.href = imageData;
-            link.download = fileName;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            showToast('Foto disimpan ke perangkat');
         }
 
         function showToast(msg, isError = false) {
@@ -868,3 +689,4 @@
     </script>
 </body>
 </html>
+```
